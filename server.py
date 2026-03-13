@@ -27,7 +27,6 @@ from collections import Counter
 from typing import Optional
 
 import hashlib
-import fitz
 import numpy as np
 import soundfile as sf
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
@@ -256,6 +255,7 @@ def _transcribe_with_deepgram(audio_bytes: bytes, mime_type: str = "audio/webm")
 
 
 @app.websocket("/ws/audio")
+@limiter.exempt
 async def ws_audio(websocket: WebSocket):
     """
     Lightweight WebSocket channel for live Co-DM interactions.
@@ -808,7 +808,9 @@ def _extract_pdf_text(data: bytes) -> tuple[str, int]:
         import pymupdf4llm
         import pymupdf
     except Exception as e:
-        raise RuntimeError("PDF parsing requires 'pymupdf4llm'. Install requirements-rag.txt.") from e
+        raise RuntimeError(
+            "PDF parsing requires 'pymupdf4llm'. Install RAG deps: pip install -r requirements-rag.txt"
+        ) from e
     doc = pymupdf.open(stream=data, filetype="pdf")
     page_count = doc.page_count
     md_text = pymupdf4llm.to_markdown(doc)
